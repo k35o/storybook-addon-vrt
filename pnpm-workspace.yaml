@@ -38,3 +38,4 @@ verifyDepsBeforeRun: install
 minimumReleaseAgeExclude:
   # Renovate security update: vite-plus@1.1.0 || 1.3.0
   - vite-plus@1.1.0 || 1.3.0
+  - '@k8ordo/*'
