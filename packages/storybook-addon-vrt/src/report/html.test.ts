@@ -1,6 +1,19 @@
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import type { VrtReport } from '../types';
 import { renderReportHtml } from './html';
+
+const uiTokensCss = readFileSync(
+  fileURLToPath(import.meta.resolve('@k8ordo/ui/tokens.css')),
+  'utf8',
+);
+
+function reportStyle(html: string): string {
+  const style = /<style>([\s\S]*?)<\/style>/.exec(html)?.[1];
+  if (style === undefined) throw new Error('report must contain a <style> element');
+  return style;
+}
 
 function makeReport(): VrtReport {
   return {
@@ -71,6 +84,22 @@ describe('renderReportHtml', () => {
     // emitted regex must carry an escaped whitespace class.
     expect(html).toContain('.split(/\\s+/)');
     expect(html).not.toContain('.split(/s+/)');
+  });
+
+  it('embeds the ui design tokens unchanged at the top of the style', () => {
+    const html = renderReportHtml(makeReport());
+
+    expect(reportStyle(html).trimStart().startsWith(uiTokensCss.trim())).toBe(true);
+  });
+
+  it('declares every custom property its own rules read without a fallback', () => {
+    const ownRules = reportStyle(renderReportHtml(makeReport())).replace(uiTokensCss, '');
+    const declared = new Set(
+      [...(uiTokensCss + ownRules).matchAll(/(--[\w-]+)\s*:/g)].map(([, name]) => name),
+    );
+    const read = [...ownRules.matchAll(/var\((--[\w-]+)\s*\)/g)].map(([, name]) => name);
+
+    expect(read.filter((name) => !declared.has(name))).toEqual([]);
   });
 
   it('escapes closing script sequences inside the payload', () => {

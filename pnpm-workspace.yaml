@@ -3,6 +3,7 @@ packages:
   - examples/*
 
 catalog:
+  '@k8ordo/ui': 4.0.0
   '@storybook/addon-vitest': 10.6.8
   '@storybook/react-vite': 10.6.8
   '@types/node': 24.19.2
