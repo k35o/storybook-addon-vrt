@@ -31,21 +31,33 @@ const options: VrtRuntimeOptions = {
   stability: { retries: 5, interval: 0, disableAnimations: false },
 };
 
-function storyContext(): unknown {
+type TaskOverrides = {
+  id?: string;
+  result?: { state: string; errors?: unknown[] };
+};
+
+function storyContext({
+  id = 'task-default',
+  result = { state: 'pass' },
+}: TaskOverrides = {}): unknown {
   return {
     story: { id: 'tall--default', parameters: {} },
     task: {
+      id,
       name: 'Default',
       mode: 'run',
-      result: { state: 'pass' },
+      result,
       file: { filepath: '/project/src/tall.stories.tsx' },
     },
   };
 }
 
-async function capture(): Promise<void> {
+async function capture(
+  overrides: TaskOverrides = {},
+  testIdByKey: Map<string, string> = new Map(),
+): Promise<void> {
   const { captureStory } = await import('./capture');
-  await captureStory(storyContext(), options, new Set());
+  await captureStory(storyContext(overrides), options, testIdByKey);
 }
 
 describe('captureStory', () => {
@@ -89,5 +101,33 @@ describe('captureStory', () => {
 
     expect(browser.restoreViewport).not.toHaveBeenCalled();
     expect(browser.writeFile).toHaveBeenCalledOnce();
+  });
+
+  it('captures the retry that passes after a failed attempt, which Vitest leaves in errors', async () => {
+    browser.fitViewport.mockResolvedValue(null);
+    const testIdByKey = new Map<string, string>();
+    const errorOfFailedAttempt = new Error('play function failed');
+
+    await capture({ result: { state: 'fail', errors: [errorOfFailedAttempt] } }, testIdByKey);
+    await capture({ result: { state: 'pass', errors: [errorOfFailedAttempt] } }, testIdByKey);
+
+    expect(browser.writeFile.mock.calls).toEqual([
+      [
+        '/project/.vrt/uncaptured/src/tall.stories.tsx/Default.png.json',
+        '{"reason":"test-failed"}',
+      ],
+      ['/project/.vrt/actual/src/tall.stories.tsx/Default.png', 'same-shot', 'base64'],
+    ]);
+  });
+
+  it('rejects two stories that resolve to the same screenshot key', async () => {
+    browser.fitViewport.mockResolvedValue(null);
+    const testIdByKey = new Map<string, string>();
+
+    await capture({ id: 'task-a' }, testIdByKey);
+
+    await expect(capture({ id: 'task-b' }, testIdByKey)).rejects.toThrow(
+      '[vrt] Screenshot key collision: two stories resolve to "src/tall.stories.tsx/Default.png"',
+    );
   });
 });
