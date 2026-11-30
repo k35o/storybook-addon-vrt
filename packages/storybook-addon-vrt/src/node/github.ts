@@ -14,6 +14,13 @@ export function storyOf(key: string): { file: string; name: string } {
 
 export const FAILING_STATUSES = new Set(['changed', 'added', 'removed']);
 
+export function describeRun(run: VrtReport['run']): string {
+  const mode =
+    run.mode === 'changed' ? `incremental${run.ref ? ` vs \`${run.ref}\`` : ''}` : 'full run';
+  const escalated = run.escalation ? ` — escalated to full by \`${run.escalation.file}\`` : '';
+  return `${mode}${escalated}`;
+}
+
 export function detailOf(item: VrtReportItem): string {
   if (item.mismatchedPixels === undefined) return '';
   const ratio = ((item.mismatchRatio ?? 0) * 100).toFixed(2);
@@ -30,18 +37,10 @@ export function writeGithubStepSummary(report: VrtReport): void {
   const file = process.env['GITHUB_STEP_SUMMARY'];
   if (file === undefined || file === '') return;
   const s = report.summary;
-  const mode =
-    report.run.mode === 'changed'
-      ? `incremental${report.run.ref ? ` vs \`${report.run.ref}\`` : ''}`
-      : 'full run';
-  const escalated = report.run.escalation
-    ? ` — escalated to full by \`${report.run.escalation.file}\``
-    : '';
-
   const lines = [
     `## ${s.failed ? '❌ VRT failed' : '✅ VRT passed'}`,
     '',
-    `Mode: ${mode}${escalated}`,
+    `Mode: ${describeRun(report.run)}`,
     '',
     '| passed | changed | added | removed | skipped | carried |',
     '| --: | --: | --: | --: | --: | --: |',
