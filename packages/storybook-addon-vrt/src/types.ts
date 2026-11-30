@@ -9,9 +9,11 @@ export type VrtFailOn = 'changed' | 'added' | 'removed';
 /**
  * How much of the suite a run covered. Decides how a baseline without a
  * screenshot is classified: `removed` (a full run, so the story is gone) vs
- * `carried` (a `--changed` run simply did not select it).
+ * `carried` (the run simply did not select it). `changed` is a `--changed`
+ * run; `partial` is a run in which Vitest itself left stories out (file
+ * filters, `-t`, `--shard`).
  */
-export type VrtRunMode = 'full' | 'changed';
+export type VrtRunMode = 'full' | 'changed' | 'partial';
 
 /** Why a story that ran produced no screenshot (written by the capture hook). */
 export type VrtUncapturedReason = 'vrt-skip' | 'test-skipped' | 'test-failed';

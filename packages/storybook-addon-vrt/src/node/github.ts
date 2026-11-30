@@ -16,7 +16,11 @@ export const FAILING_STATUSES = new Set(['changed', 'added', 'removed']);
 
 export function describeRun(run: VrtReport['run']): string {
   const mode =
-    run.mode === 'changed' ? `incremental${run.ref ? ` vs \`${run.ref}\`` : ''}` : 'full run';
+    run.mode === 'changed'
+      ? `incremental${run.ref ? ` vs \`${run.ref}\`` : ''}`
+      : run.mode === 'partial'
+        ? 'partial run'
+        : 'full run';
   const escalated = run.escalation ? ` — escalated to full by \`${run.escalation.file}\`` : '';
   return `${mode}${escalated}`;
 }

@@ -592,7 +592,9 @@ export function renderReportHtml(report: VrtReport): string {
       ? report.run.escalation
         ? 'full run (escalated: ' + report.run.escalation.file + ')'
         : 'incremental run' + (report.run.ref ? ' vs ' + report.run.ref : '')
-      : 'full run';
+      : report.run && report.run.mode === 'partial'
+        ? 'partial run'
+        : 'full run';
   for (const text of [
     new Date(report.createdAt).toLocaleString(),
     runLine,
