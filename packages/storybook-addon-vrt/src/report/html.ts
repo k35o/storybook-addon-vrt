@@ -42,12 +42,6 @@ ${__UI_TOKENS_CSS__}
     --carried-bg: light-dark(oklch(0.965 0.004 250), oklch(0.33 0.008 250));
     --carried-bd: light-dark(oklch(0.88 0.008 250), oklch(0.45 0.012 250));
     --carried-dot: light-dark(oklch(0.7 0.012 250), oklch(0.66 0.014 250));
-    --shadow-xs: 0 1px 2px 0 rgb(0 0 0 / 0.05);
-    --shadow-sm: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
-    --radius-sm: 0.375rem;
-    --radius-md: 0.5rem;
-    --radius-lg: 0.75rem;
-    --radius-xl: 1rem;
     accent-color: var(--color-primary-fg);
   }
   .changed { --c-fg: var(--color-fg-error); --c-bg: var(--color-bg-error); --c-bd: var(--color-border-error); --c-dot: var(--color-border-error); }
