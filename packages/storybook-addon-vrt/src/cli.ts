@@ -266,7 +266,7 @@ cli
 cli
   .command('approve', 'Promote actual screenshots to expected baselines')
   .option('--filter <glob>', 'Only act on screenshot keys matching this glob')
-  .option('--prune', 'Also delete baselines whose story produced no screenshot')
+  .option('--prune', 'Also delete baselines whose story produced no screenshot (full runs only)')
   .option('--dry-run', 'Print operations without performing them')
   .action(async (flags: SharedFlags & { filter?: string; prune?: boolean; dryRun?: boolean }) => {
     try {

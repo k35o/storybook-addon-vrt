@@ -173,6 +173,11 @@ assert(svrt('run', '--', 'src/button.stories.tsx') === 0, 'a run of one file mus
 assertPartial('file filter', 6);
 assert(svrt('run', '--', '-t', 'Primary') === 0, 'a run of one story must pass');
 assertPartial('-t', 7);
+assert(svrt('approve', '--prune') === 2, 'approve --prune after a partial run must refuse');
+assert(
+  existsSync(path.join(expectedDir, KEYS.cardDefault)),
+  'a refused prune must keep the baselines of the stories the run left out',
+);
 
 assert(
   run('pnpm', ['exec', 'vitest', 'run', '--project=storybook', 'src/card.stories.tsx'], {

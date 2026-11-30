@@ -131,8 +131,9 @@ Copies each actual over its baseline. A story that ran but wasn't captured
 (a `vrt.skip`, a failed test) is never treated as an orphan.
 
 - `--filter <glob>` — only act on screenshot keys matching the glob.
-- `--prune` — also delete baselines with no capture. Only safe after a
-  **full** run.
+- `--prune` — also delete baselines with no capture. Refuses (exit 2) unless
+  the last run was a **full** run, since a partial or `--changed` run leaves
+  stories out without deleting them.
 - `--dry-run` — print the operations without touching files.
 
 ### `svrt report`
@@ -189,12 +190,12 @@ machine-readable `reason` in `report.json`.
 
 ## Exit codes
 
-| Code | Meaning                                                                 | Commands         |
-| ---- | ----------------------------------------------------------------------- | ---------------- |
-| `0`  | Success — nothing in `failOn`.                                          | all              |
-| `1`  | Visual findings (changed / added / removed).                            | `run`, `compare` |
-| `2`  | Usage or config error, git guard message, no report.                    | all              |
-| `3`  | Could not verify — `--strict` guard refusal, or Vitest exited non-zero. | `run`            |
+| Code | Meaning                                                                             | Commands         |
+| ---- | ----------------------------------------------------------------------------------- | ---------------- |
+| `0`  | Success — nothing in `failOn`.                                                      | all              |
+| `1`  | Visual findings (changed / added / removed).                                        | `run`, `compare` |
+| `2`  | Usage or config error, git guard message, no report, `--prune` after a partial run. | all              |
+| `3`  | Could not verify — `--strict` guard refusal, or Vitest exited non-zero.             | `run`            |
 
 ## How it works
 
