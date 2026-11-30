@@ -40,9 +40,10 @@ async function writeUncapturedMarker(
 }
 
 type TaskLike = {
+  id: string;
   name: string;
   mode?: string;
-  result?: { state?: string; errors?: readonly unknown[] };
+  result?: { state?: string };
   file?: { filepath?: string };
   meta?: { storyId?: string };
 };
@@ -165,7 +166,7 @@ async function saveScreenshot(
 export async function captureStory(
   ctx: unknown,
   options: VrtRuntimeOptions,
-  usedKeys: Set<string>,
+  testIdByKey: Map<string, string>,
 ): Promise<void> {
   const story = getStoryContext(ctx);
   try {
@@ -178,13 +179,16 @@ export async function captureStory(
       root: options.root,
       ...(options.browserNameSuffix ? { browserName: server.browser } : {}),
     });
-    if (usedKeys.has(key)) {
+    // Keyed by test id, not a plain set of keys: Vitest runs afterEach once
+    // per retry attempt, and a retry of the same story is no collision.
+    const owner = testIdByKey.get(key);
+    if (owner !== undefined && owner !== task.id) {
       throw new Error(
         `[vrt] Screenshot key collision: two stories resolve to "${key}" ` +
           `(story id: ${story.storyId ?? 'unknown'}). Rename one of the stories.`,
       );
     }
-    usedKeys.add(key);
+    testIdByKey.set(key, task.id);
 
     // Stories that ran but are not captured get a marker with the reason, so
     // compare keeps their baseline (never "removed") instead of failing.
@@ -193,8 +197,9 @@ export async function captureStory(
       return;
     }
     // A failing story would otherwise pollute the actual screenshots and
-    // show up as a bogus visual change.
-    if (task.result?.state === 'fail' || (task.result?.errors?.length ?? 0) > 0) {
+    // show up as a bogus visual change. Only `state` tells: Vitest resets it
+    // for each retry attempt but keeps the errors of earlier attempts.
+    if (task.result?.state === 'fail') {
       await writeUncapturedMarker(options, key, 'test-failed');
       return;
     }

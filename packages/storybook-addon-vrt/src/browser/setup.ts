@@ -9,8 +9,8 @@ const raw = env?.['__VRT_OPTIONS__'];
 
 if (raw !== undefined && raw !== '') {
   const options = JSON.parse(raw) as VrtRuntimeOptions;
-  const usedKeys = new Set<string>();
+  const testIdByKey = new Map<string, string>();
   afterEach(async (ctx) => {
-    await captureStory(ctx, options, usedKeys);
+    await captureStory(ctx, options, testIdByKey);
   });
 }

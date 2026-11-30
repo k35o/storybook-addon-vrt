@@ -26,7 +26,7 @@ Self-contained visual regression testing for Storybook stories running on
 ## Requirements
 
 - Storybook 10+ with `@storybook/addon-vitest` configured
-- Vitest 4 browser mode with the Playwright provider
+- Vitest 5 browser mode with the Playwright provider
 - Node.js 22+
 
 ## Setup

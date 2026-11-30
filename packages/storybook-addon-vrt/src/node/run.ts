@@ -52,18 +52,26 @@ function resolveVitestBin(root: string): string {
   return path.join(path.dirname(pkgPath), rel);
 }
 
-const RESERVED_PASSTHROUGH = new Set(['--changed', '--watch', '-w', '--project', '--ui']);
+const RESERVED_PASSTHROUGH = new Set([
+  '--changed',
+  '--last-failed',
+  '--since-last-run',
+  '--watch',
+  '-w',
+  '--project',
+  '--ui',
+]);
 
 /**
  * Whether a Vitest arg would fight svrt for control of the run. Besides the
- * exact reserved flags, this catches bundled single-dash short clusters that
+ * reserved flags, also in the camelCase spelling Vitest accepts as well
+ * (`--sinceLastRun`), this catches bundled single-dash short clusters that
  * include `w` (e.g. `-uw`): Vitest keeps watch mode even under `run`, so the
  * spawned process would never exit and the compare step would never happen.
  */
 export function isReservedPassthrough(arg: string): boolean {
-  if (RESERVED_PASSTHROUGH.has(arg) || RESERVED_PASSTHROUGH.has(arg.split('=')[0] ?? '')) {
-    return true;
-  }
+  const flag = (arg.split('=')[0] ?? '').replace(/[A-Z]/g, (char) => `-${char.toLowerCase()}`);
+  if (RESERVED_PASSTHROUGH.has(flag)) return true;
   return /^-[a-zA-Z]+$/.test(arg) && arg.slice(1).includes('w');
 }
 
