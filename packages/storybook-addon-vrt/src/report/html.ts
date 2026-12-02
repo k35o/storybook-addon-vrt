@@ -2,6 +2,8 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { VrtReport } from '../types';
 
+declare const __UI_TOKENS_CSS__: string;
+
 /**
  * Renders a fully self-contained report page. Images are referenced
  * relatively, so the report works as long as it sits inside baseDir —
@@ -9,9 +11,8 @@ import type { VrtReport } from '../types';
  *
  * The page is laid out as a review tool, not a document: a sidebar with
  * the verdict and the story list, and a detail pane for the selected
- * screenshot. The visual language (palette, radii, shadows, weights) is
- * ported from the ArteOdyssey design tokens, without taking a runtime
- * dependency on the design system.
+ * screenshot. Its colours, radii and shadows are the `@k8ordo/ui` design
+ * tokens, which the build embeds into the page.
  */
 export function renderReportHtml(report: VrtReport): string {
   // `</script>` inside the JSON payload would terminate the script tag.
@@ -24,38 +25,15 @@ export function renderReportHtml(report: VrtReport): string {
 <meta name="color-scheme" content="light dark" />
 <title>VRT Report</title>
 <style>
+${__UI_TOKENS_CSS__}
   :root {
     color-scheme: light dark;
-    /* ArteOdyssey palette: gray h235 / teal h180 / red h25 / yellow h90 / green h150 */
-    --surface: light-dark(oklch(0.975 0.001 235), oklch(0.25 0.0015 235));
-    --canvas: light-dark(oklch(1 0 0), oklch(0.3 0.002 235));
-    --well: light-dark(oklch(0.975 0.001 235), oklch(0.25 0.0015 235));
-    --fg: light-dark(oklch(0.25 0.0015 235), oklch(0.975 0.001 235));
-    --fg-mute: light-dark(oklch(0.52 0.006 235), oklch(0.75 0.005 235));
-    --fg-subtle: light-dark(oklch(0.66 0.006 235), oklch(0.66 0.006 235));
-    --line: light-dark(oklch(0.9 0.003 235), oklch(0.42 0.003 235));
-    --line-subtle: light-dark(oklch(0.945 0.0015 235), oklch(0.36 0.0025 235));
-    --hover: light-dark(oklch(0.945 0.0015 235), oklch(0.34 0.0025 235));
-    --primary: light-dark(oklch(0.575 0.145 180), oklch(0.84 0.16 180));
-    --selected-bg: light-dark(oklch(0.945 0.058 180), oklch(0.37 0.078 180));
-    --selected-fg: light-dark(oklch(0.41 0.098 180), oklch(0.9 0.11 180));
     /* Search-match highlight: a yellow that reads on the plain sidebar
        surface and on the teal selected row alike, so it never collides
-       with the selection tokens above. */
+       with the selection colours. */
     --mark-bg: light-dark(oklch(0.9 0.13 95), oklch(0.84 0.16 95));
     --mark-fg: light-dark(oklch(0.32 0.07 80), oklch(0.28 0.07 80));
-    --changed-fg: light-dark(oklch(0.49 0.22 25), oklch(0.84 0.15 25));
-    --changed-bg: light-dark(oklch(0.975 0.016 25), oklch(0.37 0.14 25));
-    --changed-bd: light-dark(oklch(0.9 0.084 25), oklch(0.49 0.22 25));
-    --changed-dot: light-dark(oklch(0.66 0.27 25), oklch(0.75 0.225 25));
-    --added-fg: light-dark(oklch(0.49 0.12 180), oklch(0.84 0.16 180));
-    --added-bg: light-dark(oklch(0.975 0.02 180), oklch(0.37 0.078 180));
-    --added-bd: light-dark(oklch(0.9 0.11 180), oklch(0.49 0.12 180));
-    --added-dot: light-dark(oklch(0.66 0.165 180), oklch(0.75 0.175 180));
-    --removed-fg: light-dark(oklch(0.49 0.135 90), oklch(0.84 0.2 90));
-    --removed-bg: light-dark(oklch(0.975 0.03 90), oklch(0.37 0.085 90));
-    --removed-bd: light-dark(oklch(0.9 0.148 90), oklch(0.49 0.135 90));
-    --removed-dot: light-dark(oklch(0.66 0.18 90), oklch(0.75 0.2 90));
+    /* The ui palette has no hues for these two statuses. */
     --skipped-fg: light-dark(oklch(0.55 0.02 280), oklch(0.78 0.03 280));
     --skipped-bg: light-dark(oklch(0.965 0.008 280), oklch(0.34 0.02 280));
     --skipped-bd: light-dark(oklch(0.88 0.02 280), oklch(0.46 0.03 280));
@@ -64,31 +42,21 @@ export function renderReportHtml(report: VrtReport): string {
     --carried-bg: light-dark(oklch(0.965 0.004 250), oklch(0.33 0.008 250));
     --carried-bd: light-dark(oklch(0.88 0.008 250), oklch(0.45 0.012 250));
     --carried-dot: light-dark(oklch(0.7 0.012 250), oklch(0.66 0.014 250));
-    --passed-fg: light-dark(oklch(0.49 0.18 150), oklch(0.84 0.175 150));
-    --passed-bg: light-dark(oklch(0.975 0.02 150), oklch(0.37 0.108 150));
-    --passed-bd: light-dark(oklch(0.9 0.1 150), oklch(0.49 0.18 150));
-    --passed-dot: light-dark(oklch(0.66 0.245 150), oklch(0.75 0.21 150));
-    --shadow-xs: 0 1px 2px 0 rgb(0 0 0 / 0.05);
-    --shadow-sm: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
-    --radius-sm: 0.375rem;
-    --radius-md: 0.5rem;
-    --radius-lg: 0.75rem;
-    --radius-xl: 1rem;
-    accent-color: var(--primary);
+    accent-color: var(--color-primary-fg);
   }
-  .changed { --c-fg: var(--changed-fg); --c-bg: var(--changed-bg); --c-bd: var(--changed-bd); --c-dot: var(--changed-dot); }
-  .added { --c-fg: var(--added-fg); --c-bg: var(--added-bg); --c-bd: var(--added-bd); --c-dot: var(--added-dot); }
-  .removed { --c-fg: var(--removed-fg); --c-bg: var(--removed-bg); --c-bd: var(--removed-bd); --c-dot: var(--removed-dot); }
+  .changed { --c-fg: var(--color-fg-error); --c-bg: var(--color-bg-error); --c-bd: var(--color-border-error); --c-dot: var(--color-border-error); }
+  .added { --c-fg: var(--color-primary-fg); --c-bg: var(--color-primary-bg-mute); --c-bd: var(--color-primary-border); --c-dot: var(--color-primary-border); }
+  .removed { --c-fg: var(--color-fg-warning); --c-bg: var(--color-bg-warning); --c-bd: var(--color-border-warning); --c-dot: var(--color-border-warning); }
   .skipped { --c-fg: var(--skipped-fg); --c-bg: var(--skipped-bg); --c-bd: var(--skipped-bd); --c-dot: var(--skipped-dot); }
   .carried { --c-fg: var(--carried-fg); --c-bg: var(--carried-bg); --c-bd: var(--carried-bd); --c-dot: var(--carried-dot); }
-  .passed { --c-fg: var(--passed-fg); --c-bg: var(--passed-bg); --c-bd: var(--passed-bd); --c-dot: var(--passed-dot); }
+  .passed { --c-fg: var(--color-fg-success); --c-bg: var(--color-bg-success); --c-bd: var(--color-border-success); --c-dot: var(--color-border-success); }
 
   * { box-sizing: border-box; }
   html, body { height: 100%; }
   body {
     margin: 0;
-    background: var(--surface);
-    color: var(--fg);
+    background: var(--color-bg-surface);
+    color: var(--color-fg-base);
     font-family: 'Noto Sans JP', ui-sans-serif, system-ui, 'Hiragino Sans', sans-serif;
     font-size: 0.875rem;
     line-height: 1.625;
@@ -102,7 +70,7 @@ export function renderReportHtml(report: VrtReport): string {
     cursor: pointer;
   }
   :focus-visible {
-    outline: 2px solid var(--primary);
+    outline: 2px solid var(--color-primary-fg);
     outline-offset: -2px;
     border-radius: var(--radius-sm);
   }
@@ -118,13 +86,13 @@ export function renderReportHtml(report: VrtReport): string {
   .sidebar {
     display: flex;
     flex-direction: column;
-    border-right: 1px solid var(--line-subtle);
+    border-right: 1px solid var(--color-border-subtle);
     min-height: 0;
   }
   .side-head { padding: 1.75rem 1.5rem 1.25rem; }
   .eyebrow {
     font-size: 0.6875rem;
-    color: var(--fg-subtle);
+    color: var(--color-fg-subtle);
     margin: 0 0 0.875rem;
   }
   .verdict {
@@ -135,7 +103,7 @@ export function renderReportHtml(report: VrtReport): string {
     margin: 0 0 1rem;
   }
   .verdict .num { font-size: 1.75rem; margin-right: 0.25rem; font-variant-numeric: tabular-nums; }
-  .verdict.ok { color: var(--passed-fg); }
+  .verdict.ok { color: var(--color-fg-success); }
   .ratio {
     display: flex;
     gap: 2px;
@@ -146,7 +114,7 @@ export function renderReportHtml(report: VrtReport): string {
   }
   .ratio span { background: var(--c-dot); }
   .meta {
-    color: var(--fg-subtle);
+    color: var(--color-fg-subtle);
     font-size: 0.6875rem;
     line-height: 1.7;
   }
@@ -163,8 +131,8 @@ export function renderReportHtml(report: VrtReport): string {
     gap: 0.375rem;
     padding: 0.1875rem 0.75rem;
     border-radius: 999px;
-    border: 1px solid var(--line);
-    color: var(--fg-subtle);
+    border: 1px solid var(--color-border-mute);
+    color: var(--color-fg-subtle);
     font-size: 0.71875rem;
     font-weight: 450;
     transition: background-color 150ms ease-out, border-color 150ms ease-out, color 150ms ease-out;
@@ -179,28 +147,28 @@ export function renderReportHtml(report: VrtReport): string {
 
   .search {
     padding: 0 1.5rem 1rem;
-    border-bottom: 1px solid var(--line-subtle);
+    border-bottom: 1px solid var(--color-border-subtle);
   }
   .search-box { position: relative; display: flex; align-items: center; }
   .search-icon {
     position: absolute;
     left: 0.625rem;
-    color: var(--fg-subtle);
+    color: var(--color-fg-subtle);
     pointer-events: none;
   }
   .search input {
     width: 100%;
     padding: 0.4375rem 0.75rem 0.4375rem 2rem;
     border-radius: var(--radius-md);
-    border: 1px solid var(--line);
-    background: var(--canvas);
-    color: var(--fg);
+    border: 1px solid var(--color-border-mute);
+    background: var(--color-bg-base);
+    color: var(--color-fg-base);
     font: inherit;
     font-size: 0.8125rem;
     transition: border-color 150ms ease-out;
   }
-  .search input::placeholder { color: var(--fg-subtle); }
-  .search input:hover { border-color: var(--fg-subtle); }
+  .search input::placeholder { color: var(--color-fg-subtle); }
+  .search input:hover { border-color: var(--color-fg-subtle); }
   /* The native clear affordance is unstyled OS chrome; Escape clears the
      query instead, so suppress it to keep the input on-palette. */
   .search input::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }
@@ -213,7 +181,7 @@ export function renderReportHtml(report: VrtReport): string {
   }
   .file-label {
     font-size: 0.6875rem;
-    color: var(--fg-subtle);
+    color: var(--color-fg-subtle);
     padding: 1rem 0.625rem 0.25rem;
     overflow-wrap: anywhere;
   }
@@ -226,14 +194,14 @@ export function renderReportHtml(report: VrtReport): string {
     text-align: left;
     padding: 0.375rem 0.625rem;
     border-radius: var(--radius-md);
-    color: var(--fg-mute);
+    color: var(--color-fg-mute);
     font-size: 0.8125rem;
     transition: background-color 150ms ease-out, color 150ms ease-out;
   }
-  .item:hover { background: var(--hover); }
+  .item:hover { background: var(--color-bg-mute); }
   .item[aria-selected='true'] {
-    background: var(--selected-bg);
-    color: var(--selected-fg);
+    background: var(--color-primary-bg-mute);
+    color: var(--color-primary-fg);
     font-weight: 450;
   }
   .item .dot {
@@ -270,15 +238,15 @@ export function renderReportHtml(report: VrtReport): string {
   }
   .list-empty {
     padding: 1.5rem 0.625rem;
-    color: var(--fg-subtle);
+    color: var(--color-fg-subtle);
     font-size: 0.75rem;
     overflow-wrap: anywhere;
   }
 
   .side-foot {
     padding: 0.875rem 1.5rem;
-    border-top: 1px solid var(--line-subtle);
-    color: var(--fg-subtle);
+    border-top: 1px solid var(--color-border-subtle);
+    color: var(--color-fg-subtle);
     font-size: 0.6875rem;
     display: flex;
     justify-content: space-between;
@@ -287,15 +255,15 @@ export function renderReportHtml(report: VrtReport): string {
   kbd {
     font-family: inherit;
     font-size: 0.625rem;
-    border: 1px solid var(--line);
+    border: 1px solid var(--color-border-mute);
     border-radius: 0.25rem;
     padding: 0 0.3125rem;
-    color: var(--fg-mute);
+    color: var(--color-fg-mute);
   }
 
   /* ---- detail ---- */
   .detail {
-    background: var(--canvas);
+    background: var(--color-bg-base);
     min-width: 0;
     min-height: 0;
     display: flex;
@@ -307,7 +275,7 @@ export function renderReportHtml(report: VrtReport): string {
     gap: 1rem;
     flex-wrap: wrap;
     padding: 1.25rem 2rem;
-    border-bottom: 1px solid var(--line-subtle);
+    border-bottom: 1px solid var(--color-border-subtle);
   }
   .title-block { min-width: 0; }
   .title-row { display: flex; align-items: center; gap: 0.625rem; }
@@ -331,7 +299,7 @@ export function renderReportHtml(report: VrtReport): string {
   }
   .path {
     font-size: 0.71875rem;
-    color: var(--fg-subtle);
+    color: var(--color-fg-subtle);
     overflow-wrap: anywhere;
   }
   .head-actions {
@@ -342,7 +310,7 @@ export function renderReportHtml(report: VrtReport): string {
     flex-wrap: wrap;
   }
   .metrics {
-    color: var(--fg-mute);
+    color: var(--color-fg-mute);
     font-size: 0.75rem;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
@@ -352,19 +320,19 @@ export function renderReportHtml(report: VrtReport): string {
     gap: 0.125rem;
     padding: 0.1875rem;
     border-radius: var(--radius-md);
-    background: var(--surface);
+    background: var(--color-bg-surface);
   }
   .modes button {
     padding: 0.1875rem 0.75rem;
     border-radius: var(--radius-sm);
     font-size: 0.75rem;
     font-weight: 450;
-    color: var(--fg-mute);
+    color: var(--color-fg-mute);
     transition: background-color 150ms ease-out, color 150ms ease-out;
   }
   .modes button[aria-pressed='true'] {
-    background: var(--canvas);
-    color: var(--fg);
+    background: var(--color-bg-base);
+    color: var(--color-fg-base);
     box-shadow: var(--shadow-xs);
   }
   .pager { display: inline-flex; gap: 0.25rem; }
@@ -374,11 +342,11 @@ export function renderReportHtml(report: VrtReport): string {
     display: grid;
     place-items: center;
     border-radius: 999px;
-    border: 1px solid var(--line);
-    color: var(--fg-mute);
+    border: 1px solid var(--color-border-mute);
+    color: var(--color-fg-mute);
     transition: background-color 150ms ease-out;
   }
-  .pager button:hover { background: var(--hover); }
+  .pager button:hover { background: var(--color-bg-mute); }
   .pager button:disabled { opacity: 0.4; cursor: default; }
   .pager button:disabled:hover { background: none; }
 
@@ -392,7 +360,7 @@ export function renderReportHtml(report: VrtReport): string {
   figcaption {
     font-size: 0.6875rem;
     font-weight: 450;
-    color: var(--fg-subtle);
+    color: var(--color-fg-subtle);
     margin-bottom: 0.375rem;
   }
   .shot {
@@ -401,11 +369,11 @@ export function renderReportHtml(report: VrtReport): string {
     /* The mat keeps screenshot pixels away from the rounded corners so
        story content at the viewport edges is never clipped. */
     padding: 0.625rem;
-    border: 1px solid var(--line-subtle);
+    border: 1px solid var(--color-border-subtle);
     border-radius: var(--radius-lg);
     background:
-      repeating-conic-gradient(light-dark(oklch(0.945 0.0015 235), oklch(0.34 0.0025 235)) 0% 25%, transparent 0% 50%)
-      0 0 / 14px 14px var(--well);
+      repeating-conic-gradient(var(--color-bg-mute) 0% 25%, transparent 0% 50%)
+      0 0 / 14px 14px var(--color-bg-subtle);
     overflow: hidden;
   }
   .shot img {
@@ -413,7 +381,7 @@ export function renderReportHtml(report: VrtReport): string {
     max-width: 100%;
     max-height: min(40rem, calc(100dvh - 17.25rem));
     object-fit: contain;
-    box-shadow: 0 0 0 1px var(--line-subtle);
+    box-shadow: 0 0 0 1px var(--color-border-subtle);
   }
   a.shot-link { display: block; border-radius: var(--radius-lg); }
 
@@ -429,7 +397,7 @@ export function renderReportHtml(report: VrtReport): string {
     bottom: 0;
     left: var(--clip, 50%);
     width: 2px;
-    background: var(--primary);
+    background: var(--color-primary-fg);
     pointer-events: none;
   }
   .overlay .divider::after {
@@ -441,7 +409,7 @@ export function renderReportHtml(report: VrtReport): string {
     width: 0.875rem;
     height: 0.875rem;
     border-radius: 999px;
-    background: var(--primary);
+    background: var(--color-primary-fg);
     box-shadow: var(--shadow-sm);
   }
   .overlay-wrap input[type='range'] {
@@ -454,12 +422,12 @@ export function renderReportHtml(report: VrtReport): string {
     height: 100%;
     display: grid;
     place-items: center;
-    color: var(--fg-subtle);
+    color: var(--color-fg-subtle);
   }
 
   @media (max-width: 56rem) {
     .app { grid-template-columns: 1fr; height: auto; }
-    .sidebar { border-right: none; border-bottom: 1px solid var(--line-subtle); }
+    .sidebar { border-right: none; border-bottom: 1px solid var(--color-border-subtle); }
     .list { max-height: 18rem; }
     .detail-head { padding: 1.25rem 1.25rem; }
     .stage { padding: 1.25rem; }
@@ -592,7 +560,9 @@ export function renderReportHtml(report: VrtReport): string {
       ? report.run.escalation
         ? 'full run (escalated: ' + report.run.escalation.file + ')'
         : 'incremental run' + (report.run.ref ? ' vs ' + report.run.ref : '')
-      : 'full run';
+      : report.run && report.run.mode === 'partial'
+        ? 'partial run'
+        : 'full run';
   for (const text of [
     new Date(report.createdAt).toLocaleString(),
     runLine,

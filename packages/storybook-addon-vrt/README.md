@@ -103,7 +103,10 @@ flags `--config <file>`, `--base-dir`, `--expected-dir`, `--actual-dir`,
 
 Resolves the run plan, wipes the actual slate, spawns Vitest with capture
 enabled (it sets the env var for you), then compares and writes the report.
-Anything after `--` is forwarded verbatim to Vitest.
+Anything after `--` is forwarded verbatim to Vitest. When those args leave
+stories out (file paths, `-t`, `--shard`), the run is compared as a partial
+run: the baselines of the stories Vitest did not run are `carried`, never
+`removed`. The same holds for a filtered `VRT=1 vitest run`.
 
 | Flag                                                                                           | Effect                                                                                                                                                       |
 | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -119,7 +122,7 @@ Compares `.vrt/actual` against `.vrt/expected` **without** running Vitest —
 for split CI (capture in a browser container, compare in a lean one) or
 re-tuning a threshold. Reads the run mode from `.vrt/run.json`.
 
-- `--partial` — treat as a `--changed` run: baselines with no capture are
+- `--partial` — treat as a partial run: baselines with no capture are
   `carried`, never a failing `removed`.
 
 ### `svrt approve [--filter <glob>] [--prune] [--dry-run]`
@@ -128,8 +131,9 @@ Copies each actual over its baseline. A story that ran but wasn't captured
 (a `vrt.skip`, a failed test) is never treated as an orphan.
 
 - `--filter <glob>` — only act on screenshot keys matching the glob.
-- `--prune` — also delete baselines with no capture. Only safe after a
-  **full** run.
+- `--prune` — also delete baselines with no capture. Refuses (exit 2) unless
+  the last run was a **full** run, since a partial or `--changed` run leaves
+  stories out without deleting them.
 - `--dry-run` — print the operations without touching files.
 
 ### `svrt report`
@@ -169,28 +173,29 @@ Vitest args — **without** launching a browser. `--json` for scripts.
 Every screenshot key lands in exactly one status. Three fail a run; three mean
 "not verified this time" and never do.
 
-| Status    | Fails? | Meaning                                                                                          |
-| --------- | ------ | ------------------------------------------------------------------------------------------------ |
-| `passed`  | no     | Actual matches the baseline within tolerance.                                                    |
-| `changed` | yes    | Pixels or dimensions differ; a diff image is written.                                            |
-| `added`   | yes    | A capture with no baseline — a new story.                                                        |
-| `removed` | yes    | A baseline with no capture in a **full** run — the story is gone.                                |
-| `skipped` | no     | The story ran but wasn't captured on purpose (`vrt.skip`, a skipped/failed test). Baseline kept. |
-| `carried` | no     | Not selected by `--changed`; carried forward unverified. A full run re-checks it.                |
+| Status    | Fails? | Meaning                                                                                            |
+| --------- | ------ | -------------------------------------------------------------------------------------------------- |
+| `passed`  | no     | Actual matches the baseline within tolerance.                                                      |
+| `changed` | yes    | Pixels or dimensions differ; a diff image is written.                                              |
+| `added`   | yes    | A capture with no baseline — a new story.                                                          |
+| `removed` | yes    | A baseline with no capture in a **full** run — the story is gone.                                  |
+| `skipped` | no     | The story ran but wasn't captured on purpose (`vrt.skip`, a skipped/failed test). Baseline kept.   |
+| `carried` | no     | Not selected by a `--changed` or partial run; carried forward unverified. A full run re-checks it. |
 
 `removed` vs `carried` is what the run mode decides: in a full run a missing
-capture means the story is gone (`removed`); in a `--changed` run it just
-means "not selected this time" (`carried`). Non-`passed` items carry a
+capture means the story is gone (`removed`); in a `--changed` run, or a
+partial run in which Vitest left stories out, it just means "not selected
+this time" (`carried`). Non-`passed` items carry a
 machine-readable `reason` in `report.json`.
 
 ## Exit codes
 
-| Code | Meaning                                                                 | Commands         |
-| ---- | ----------------------------------------------------------------------- | ---------------- |
-| `0`  | Success — nothing in `failOn`.                                          | all              |
-| `1`  | Visual findings (changed / added / removed).                            | `run`, `compare` |
-| `2`  | Usage or config error, git guard message, no report.                    | all              |
-| `3`  | Could not verify — `--strict` guard refusal, or Vitest exited non-zero. | `run`            |
+| Code | Meaning                                                                             | Commands         |
+| ---- | ----------------------------------------------------------------------------------- | ---------------- |
+| `0`  | Success — nothing in `failOn`.                                                      | all              |
+| `1`  | Visual findings (changed / added / removed).                                        | `run`, `compare` |
+| `2`  | Usage or config error, git guard message, no report, `--prune` after a partial run. | all              |
+| `3`  | Could not verify — `--strict` guard refusal, or Vitest exited non-zero.             | `run`            |
 
 ## How it works
 

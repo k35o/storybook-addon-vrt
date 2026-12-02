@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { styleText } from 'node:util';
@@ -18,11 +18,11 @@ import { repoRoot } from './node/git';
 import { isGithubActions, writeGithubAnnotations, writeGithubStepSummary } from './node/github';
 import { openInBrowser } from './node/open';
 import { computePlan, type VrtPlan } from './node/plan';
-import { prepareRun, spawnVitest } from './node/run';
+import { prepareRun, readRunInfo, spawnVitest } from './node/run';
 import { printReportSummary } from './report/console';
 import { writeReportHtml } from './report/html';
 import { writeReportJson } from './report/json';
-import type { ResolvedVrtConfig, VrtFailOn, VrtOptions, VrtReport, VrtRunMode } from './types';
+import type { ResolvedVrtConfig, VrtFailOn, VrtOptions, VrtReport } from './types';
 
 const require = createRequire(import.meta.url);
 const { version } = require('../package.json') as { version: string };
@@ -48,29 +48,6 @@ type RunFlags = SharedFlags &
   CompareTuningFlags & { changed?: string | boolean; strict?: boolean; open?: boolean } & {
     '--'?: string[];
   };
-
-/**
- * Reads the run manifest a capture leaves at `<baseDir>/run.json`. It carries
- * the run mode so compare can classify unexecuted baselines as `carried`
- * (a partial run) rather than a failing `removed`. Missing/unreadable → full.
- */
-function readRunInfo(baseDir: string): Pick<RunCompareOptions, 'mode' | 'ref' | 'escalation'> {
-  try {
-    const raw = readFileSync(path.join(baseDir, 'run.json'), 'utf8');
-    const parsed = JSON.parse(raw) as {
-      mode?: VrtRunMode;
-      ref?: string | null;
-      escalation?: { file: string; trigger: string } | null;
-    };
-    return {
-      mode: parsed.mode === 'changed' ? 'changed' : 'full',
-      ref: parsed.ref ?? null,
-      escalation: parsed.escalation ?? null,
-    };
-  } catch {
-    return { mode: 'full', ref: null, escalation: null };
-  }
-}
 
 function toNumber(value: number | string | undefined): number | undefined {
   if (value === undefined) return undefined;
@@ -198,7 +175,7 @@ cli
   )
   .option(
     '--partial',
-    'Treat this as a --changed run: baselines with no capture are carried, not removed',
+    'Treat this as a partial run: baselines with no capture are carried, not removed',
   )
   .option('--open', 'Open the HTML report after comparing')
   .action(async (flags: CompareFlags) => {
@@ -206,9 +183,8 @@ cli
       const config = resolveWithTuning(flags);
       // Explicit --partial wins; otherwise trust the capture's run.json.
       const runInfo = readRunInfo(config.baseDir);
-      const compareOptions: RunCompareOptions = flags.partial
-        ? { ...runInfo, mode: 'changed' }
-        : runInfo;
+      const compareOptions: RunCompareOptions =
+        flags.partial && runInfo.mode === 'full' ? { ...runInfo, mode: 'partial' } : runInfo;
       const report = await compareAndReport(config, compareOptions, flags.open ?? false);
       process.exit(report.summary.failed ? 1 : 0);
     } catch (error) {
@@ -247,11 +223,13 @@ cli
       }
       prepareRun(config, plan);
       const vitestExit = spawnVitest(config, { plan, passthrough: flags['--'] ?? [] });
-      const report = await compareAndReport(
-        config,
-        { mode: plan.mode, ref: plan.ref, escalation: plan.escalation },
-        flags.open ?? false,
-      );
+      const runInfo = readRunInfo(config.baseDir);
+      if (plan.mode === 'full' && runInfo.mode === 'partial') {
+        console.info(
+          styleText('yellow', 'svrt · Vitest ran only some of the stories → partial run'),
+        );
+      }
+      const report = await compareAndReport(config, runInfo, flags.open ?? false);
       if (vitestExit !== 0) {
         console.error(
           styleText(
@@ -288,7 +266,7 @@ cli
 cli
   .command('approve', 'Promote actual screenshots to expected baselines')
   .option('--filter <glob>', 'Only act on screenshot keys matching this glob')
-  .option('--prune', 'Also delete baselines whose story produced no screenshot')
+  .option('--prune', 'Also delete baselines whose story produced no screenshot (full runs only)')
   .option('--dry-run', 'Print operations without performing them')
   .action(async (flags: SharedFlags & { filter?: string; prune?: boolean; dryRun?: boolean }) => {
     try {
@@ -314,7 +292,7 @@ cli
         console.warn(
           styleText(
             'yellow',
-            `${result.orphans.length} baseline(s) kept — not captured this run (expected after --changed):`,
+            `${result.orphans.length} baseline(s) kept — not captured this run (expected after a partial or --changed run):`,
           ),
         );
         for (const key of result.orphans.slice(0, 10)) {

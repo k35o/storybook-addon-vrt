@@ -3,6 +3,7 @@ packages:
   - examples/*
 
 catalog:
+  '@k8ordo/ui': 4.0.0
   '@storybook/addon-vitest': 11.0.0
   '@storybook/react-vite': 11.0.0
   '@types/node': 26.6.7
@@ -45,6 +46,7 @@ verifyDepsBeforeRun: install
 minimumReleaseAgeExclude:
   # Renovate security update: vite-plus@1.1.0 || 1.3.0
   - vite-plus@1.1.0 || 1.3.0
+  - '@k8ordo/*'
   # Storybook 11.0.0, out on 2026-12-01: the example is tested against it
   # before the 3-day window ends on 2026-12-04
   - storybook@11.0.0

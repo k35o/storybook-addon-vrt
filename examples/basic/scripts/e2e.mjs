@@ -155,4 +155,40 @@ assert(
 );
 assert(svrt('compare') === 0, 'compare after approve --prune must pass');
 
+function readReport() {
+  return JSON.parse(readFileSync(path.join(vrtDir, 'report.json'), 'utf8'));
+}
+
+function assertPartial(label, carried) {
+  const { run: runInfo, summary } = readReport();
+  assert(runInfo.mode === 'partial', `${label}: expected a partial run, got ${runInfo.mode}`);
+  assert(summary.removed === 0, `${label}: expected 0 removed, got ${summary.removed}`);
+  assert(
+    summary.carried === carried,
+    `${label}: expected ${carried} carried, got ${summary.carried}`,
+  );
+}
+
+assert(svrt('run', '--', 'src/button.stories.tsx') === 0, 'a run of one file must pass');
+assertPartial('file filter', 6);
+assert(svrt('run', '--', '-t', 'Primary') === 0, 'a run of one story must pass');
+assertPartial('-t', 7);
+assert(svrt('approve', '--prune') === 2, 'approve --prune after a partial run must refuse');
+assert(
+  existsSync(path.join(expectedDir, KEYS.cardDefault)),
+  'a refused prune must keep the baselines of the stories the run left out',
+);
+
+assert(
+  run('pnpm', ['exec', 'vitest', 'run', '--project=storybook', 'src/card.stories.tsx'], {
+    VRT: '1',
+  }) === 0,
+  'a filtered vitest capture must succeed',
+);
+assert(svrt('compare') === 0, 'compare after a filtered capture must pass');
+assertPartial('filtered vitest run', 5);
+
+assert(svrt('run') === 0, 'a full svrt run must pass');
+assert(readReport().run.mode === 'full', 'a run of every story must be compared as full');
+
 console.info('e2e: all assertions passed');

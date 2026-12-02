@@ -248,6 +248,21 @@ describe('runCompare', () => {
     expect(report.run).toMatchObject({ mode: 'changed', ref: 'origin/main' });
   });
 
+  it('carries an unexecuted baseline forward in partial mode instead of removing it', async () => {
+    const config = await makeFixture({ expected: { 'kept.png': pngBuffer(2, 2) } });
+
+    const report = await runCompare(config, { mode: 'partial' });
+
+    expect(report.items[0]).toEqual({
+      key: 'kept.png',
+      status: 'carried',
+      reason: 'not-selected',
+      paths: { expected: 'expected/kept.png', actual: null, diff: null },
+    });
+    expect(report.summary).toMatchObject({ carried: 1, removed: 0, failed: false });
+    expect(report.run).toMatchObject({ mode: 'partial' });
+  });
+
   it('classifies a vrt.skip baseline as skipped, not removed, even in a full run (V6)', async () => {
     const config = await makeFixture({
       expected: { 'flaky.png': pngBuffer(2, 2) },
