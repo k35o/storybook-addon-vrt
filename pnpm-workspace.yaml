@@ -11,7 +11,7 @@ catalog:
   '@types/react': 19.3.3
   '@types/react-dom': 19.3.0
   '@vitejs/plugin-react': 6.3.0
-  '@vitest/browser-playwright': 5.1.1
+  '@vitest/browser-playwright': 5.1.2
   cac: 7.1.1
   pixelmatch: 8.0.0
   playwright: 1.65.1
@@ -22,7 +22,7 @@ catalog:
   typescript: 7.0.2
   vite: npm:@voidzero-dev/vite-plus-core@8.3.8001
   vite-plus: 1.8.0
-  vitest: 5.1.1
+  vitest: 5.1.2
 
 # vite-plus 1.8.0 pins this tsrs. Its provenance comes from oxc-project/tsrs,
 # but tsrs's first version was a staged publish approved with 2FA, so
