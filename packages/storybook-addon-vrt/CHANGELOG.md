@@ -1,5 +1,25 @@
 # storybook-addon-vrt
 
+## 0.5.0
+
+### Minor Changes
+
+- The HTML report now takes its colours from the `@k8ordo/ui` design tokens instead of hand-copied values, so every screen of the report changes colour. Surfaces, text, borders, the selection and the changed, added, removed and passed statuses use the design system's semantic colours, and these parts now follow `prefers-contrast: more` with the design system's high-contrast values. The skipped and carried statuses and the search highlight keep their own colours. The layout does not change, the report still follows the OS light or dark setting, and the published package has no runtime dependency on `@k8ordo/ui`: the build embeds the tokens into the page.
+
+- Require Vitest 5. The `vitest` peer range is now `^5.0.0` instead of `^4.0.0`, the major the package is developed and tested with. Upgrade Vitest before updating this package if your project is still on Vitest 4.
+
+### Patch Changes
+
+- Stories that pass on a retry no longer fail because of the capture hook. Vitest runs `afterEach` once per attempt, and the hook took the next attempt of the same story for a different story with the same screenshot key, so it failed that attempt with `[vrt] Screenshot key collision` and the story could never pass. The hook now tells a retry from a collision by the test id. It also judges a failure only by the attempt's own state: Vitest keeps the errors of earlier attempts on the result, which would have left a story that passed on a retry uncaptured.
+
+- A run in which Vitest leaves stories out is now compared as a partial run. File paths, `-t` or `--shard` after `svrt run --` (or on a `VRT=1 vitest run` compared later) made Vitest run only some of the stories while svrt still recorded a full run, so every story left out came back as `removed`. The plugin's global teardown now checks which stories Vitest ran and marks the run `partial` in `run.json`, and compare carries the baselines of the stories left out instead of removing them. `VrtRunMode` and `report.json`'s `run.mode` gain the `partial` value, and `svrt compare --partial` records it.
+
+- `svrt approve --prune` now refuses with exit code 2, and touches no file, unless the last run was a full run. After a partial or `--changed` run, the baselines without a capture mostly belong to stories the run left out, and pruning deleted them as if those stories were gone. `svrt approve` without `--prune` works as before.
+
+- `svrt run` now refuses to pass Vitest's `--last-failed` and `--since-last-run` (also spelled `--lastFailed` and `--sinceLastRun`) through after `--`. Both run only some of the stories while svrt still records a full run, so every story left out came back as `removed`, and `svrt approve --prune` would have deleted its baseline. Neither can serve as an incremental mode either: a visual change does not fail the story's test, so the next run would not select a story whose change is still unapproved.
+
+- Support Storybook 11. Its `@storybook/addon-vitest` turns Vitest's `api.allowWrite` off for the browser project, so the capture hook could no longer save screenshots through Vitest's built-in `writeFile` command and every captured story failed with "File writing is disabled". The plugin now registers its own commands that write only into the VRT output directories, so no `allowWrite` setting is needed. Storybook 10 keeps working.
+
 ## 0.4.2
 
 ### Patch Changes

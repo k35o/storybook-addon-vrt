@@ -19,3 +19,13 @@ storybook-addon-vrt@0.4.2:
   dir: packages/storybook-addon-vrt
   intents:
     - capture-element
+storybook-addon-vrt@0.5.0:
+  dir: packages/storybook-addon-vrt
+  intents:
+    - capture-retried-story
+    - partial-run-filters
+    - prune-only-after-full-run
+    - report-ui-tokens
+    - require-vitest-5
+    - reserve-last-run-flags
+    - storybook-11-support
