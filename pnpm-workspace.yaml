@@ -4,8 +4,8 @@ packages:
 
 catalog:
   '@k8ordo/ui': 4.0.0
-  '@storybook/addon-vitest': 10.6.8
-  '@storybook/react-vite': 10.6.8
+  '@storybook/addon-vitest': 11.0.0
+  '@storybook/react-vite': 11.0.0
   '@types/node': 26.6.7
   '@types/pngjs': 6.0.5
   '@types/react': 19.3.1
@@ -18,11 +18,18 @@ catalog:
   pngjs: 7.0.0
   react: 19.3.1
   react-dom: 19.3.1
-  storybook: 10.6.8
+  storybook: 11.0.0
   typescript: 7.0.2
   vite: npm:@voidzero-dev/vite-plus-core@8.3.8001
   vite-plus: 1.8.0
   vitest: 5.1.1
+
+# vite-plus 1.8.0 pins this tsrs. Its provenance comes from oxc-project/tsrs,
+# but tsrs's first version was a staged publish approved with 2FA, so
+# `trustPolicy: no-downgrade` rejects every later CI publish that has no
+# approver.
+trustPolicyExclude:
+  - tsrs@7.1.0-beta.tsrs4
 
 blockExoticSubdeps: true
 
@@ -40,3 +47,10 @@ minimumReleaseAgeExclude:
   # Renovate security update: vite-plus@1.1.0 || 1.3.0
   - vite-plus@1.1.0 || 1.3.0
   - '@k8ordo/*'
+  # Storybook 11.0.0, out on 2026-12-01: the example is tested against it
+  # before the 3-day window ends on 2026-12-04
+  - storybook@11.0.0
+  - '@storybook/addon-vitest@11.0.0'
+  - '@storybook/builder-vite@11.0.0'
+  - '@storybook/react@11.0.0'
+  - '@storybook/react-vite@11.0.0'

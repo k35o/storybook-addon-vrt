@@ -3,37 +3,27 @@ import type { VrtRuntimeOptions, VrtStoryParameters, VrtUncapturedReason } from 
 import { FIT_VIEWPORT_COMMAND, RESTORE_VIEWPORT_COMMAND, type ViewportSize } from '../viewport';
 import { deriveKey } from './key';
 import { takeStableScreenshot } from './stable';
+import { MARK_UNCAPTURED_COMMAND, SAVE_SCREENSHOT_COMMAND } from '../store';
 import { clearGlobalStoryContext, getStoryContext } from './story-context';
 
-// The browser context can write to disk through Vitest's built-in fs command
-// (paths resolve against the project root, so absolute paths land verbatim).
-type BrowserServerLike = {
-  browser: string;
-  commands?: {
-    writeFile?: (path: string, content: string, encoding?: string) => Promise<void>;
-  };
-};
-
 // Registered by our plugin next to this setup file.
-type ViewportCommandsLike = {
+type VrtCommandsLike = {
   [FIT_VIEWPORT_COMMAND]: (selector: string) => Promise<ViewportSize | null>;
   [RESTORE_VIEWPORT_COMMAND]: (size: ViewportSize) => Promise<void>;
+  [SAVE_SCREENSHOT_COMMAND]: (key: string, base64: string) => Promise<void>;
+  [MARK_UNCAPTURED_COMMAND]: (key: string, reason: VrtUncapturedReason) => Promise<void>;
 };
+
+const commands = server.commands as unknown as VrtCommandsLike;
 
 /**
  * Records that a story ran but produced no screenshot, so `svrt compare` can
  * tell an intentional skip / failed test apart from a genuinely deleted
  * baseline. Best-effort: a marker write must never fail the user's test.
  */
-async function writeUncapturedMarker(
-  options: VrtRuntimeOptions,
-  key: string,
-  reason: VrtUncapturedReason,
-): Promise<void> {
-  const writeFile = (server as unknown as BrowserServerLike).commands?.writeFile;
-  if (typeof writeFile !== 'function') return;
+async function writeUncapturedMarker(key: string, reason: VrtUncapturedReason): Promise<void> {
   try {
-    await writeFile(`${options.uncapturedDir}/${key}.json`, JSON.stringify({ reason }));
+    await commands[MARK_UNCAPTURED_COMMAND](key, reason);
   } catch (error) {
     console.warn(`[vrt] Could not write uncaptured marker for ${key}: ${String(error)}`);
   }
@@ -142,27 +132,6 @@ async function takeBase64(element: Element | undefined): Promise<string> {
   return page.screenshot({ save: false });
 }
 
-async function saveScreenshot(
-  element: Element | undefined,
-  path: string,
-  base64: string,
-): Promise<void> {
-  const writeFile = (server as unknown as BrowserServerLike).commands?.writeFile;
-  if (typeof writeFile === 'function') {
-    await writeFile(path, base64, 'base64');
-    return;
-  }
-  // Without the fs command we cannot persist the verified bytes; fall back to
-  // a fresh (unverified) screenshot rather than losing the capture entirely.
-  // `page.screenshot` resolves absolute paths as-is, so the PNG lands in
-  // actualDir.
-  if (element) {
-    await page.elementLocator(element).screenshot({ path });
-  } else {
-    await page.screenshot({ path });
-  }
-}
-
 export async function captureStory(
   ctx: unknown,
   options: VrtRuntimeOptions,
@@ -193,26 +162,25 @@ export async function captureStory(
     // Stories that ran but are not captured get a marker with the reason, so
     // compare keeps their baseline (never "removed") instead of failing.
     if (task.mode !== undefined && task.mode !== 'run') {
-      await writeUncapturedMarker(options, key, 'test-skipped');
+      await writeUncapturedMarker(key, 'test-skipped');
       return;
     }
     // A failing story would otherwise pollute the actual screenshots and
     // show up as a bogus visual change. Only `state` tells: Vitest resets it
     // for each retry attempt but keeps the errors of earlier attempts.
     if (task.result?.state === 'fail') {
-      await writeUncapturedMarker(options, key, 'test-failed');
+      await writeUncapturedMarker(key, 'test-failed');
       return;
     }
     const parameters = story.parameters;
     if (parameters.skip) {
-      await writeUncapturedMarker(options, key, 'vrt-skip');
+      await writeUncapturedMarker(key, 'vrt-skip');
       return;
     }
 
     await document.fonts.ready;
     if (options.stability.disableAnimations) disableAnimations();
 
-    const commands = server.commands as unknown as ViewportCommandsLike;
     const restoreRemove = applyRemove(toSelectorList(parameters.remove));
     const restoreMask = applyMask(toSelectorList(parameters.mask));
     let originalViewport: ViewportSize | null = null;
@@ -237,7 +205,7 @@ export async function captureStory(
           );
         },
       );
-      await saveScreenshot(element, `${options.actualDir}/${key}`, base64);
+      await commands[SAVE_SCREENSHOT_COMMAND](key, base64);
     } finally {
       if (originalViewport) await commands[RESTORE_VIEWPORT_COMMAND](originalViewport);
       restoreMask();

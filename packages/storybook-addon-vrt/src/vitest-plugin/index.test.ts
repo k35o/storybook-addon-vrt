@@ -4,6 +4,7 @@ import path from 'node:path';
 import type { Plugin, UserConfig } from 'vite';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { VrtRuntimeOptions } from '../types';
+import { MARK_UNCAPTURED_COMMAND, SAVE_SCREENSHOT_COMMAND } from '../store';
 import { FIT_VIEWPORT_COMMAND, RESTORE_VIEWPORT_COMMAND } from '../viewport';
 import { vrt } from './index';
 
@@ -71,7 +72,7 @@ describe('vrt plugin', () => {
     });
   });
 
-  it('registers the viewport commands the capture hook calls', async () => {
+  it('registers the commands the capture hook calls', async () => {
     const root = await makeRoot();
 
     const result = callConfigHook(vrt({ enabled: true }), { root });
@@ -79,6 +80,8 @@ describe('vrt plugin', () => {
     expect(Object.keys(result?.test?.browser?.commands ?? {})).toEqual([
       FIT_VIEWPORT_COMMAND,
       RESTORE_VIEWPORT_COMMAND,
+      SAVE_SCREENSHOT_COMMAND,
+      MARK_UNCAPTURED_COMMAND,
     ]);
   });
 
