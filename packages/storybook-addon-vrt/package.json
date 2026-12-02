@@ -80,6 +80,7 @@
     "pngjs": "catalog:"
   },
   "devDependencies": {
+    "@k8ordo/ui": "catalog:",
     "@types/node": "catalog:",
     "@types/pngjs": "catalog:",
     "typescript": "catalog:",

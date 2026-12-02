@@ -183,6 +183,9 @@ settings:
 
 catalogs:
   default:
+    '@k8ordo/ui':
+      specifier: 4.0.0
+      version: 4.0.0
     '@storybook/addon-vitest':
       specifier: 10.6.8
       version: 10.6.8
@@ -316,6 +319,9 @@ importers:
         specifier: 'catalog:'
         version: 7.0.0
     devDependencies:
+      '@k8ordo/ui':
+        specifier: 'catalog:'
+        version: 4.0.0(@k8ordo/i18n@4.0.0(typescript@7.0.2))(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.0.2)
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.7
@@ -612,6 +618,40 @@ packages:
 
   '@jridgewell/trace-mapping@0.3.31':
     resolution: {integrity: sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw==}
+
+  '@k8ordo/i18n@4.0.0':
+    resolution: {integrity: sha512-rBNy4Skx+8o9K8wbAmI4ytf1sEfamGbKRMXplf0OFcXcTO2SSXfMaXdHRpPgfo+eq2f1KeSZUUTeukUBwAERqg==}
+    peerDependencies:
+      typescript: '>=7.0.0'
+    peerDependenciesMeta:
+      typescript:
+        optional: true
+
+  '@k8ordo/ui@4.0.0':
+    resolution: {integrity: sha512-InMyeIYiy3pu2fKNi17jjXlEyNyDuRv5UOjpdIYIVLy0Dw24Ab4kr1op8HhEZbbnhBctpWPj7WaFrN7PaiAKyA==}
+    peerDependencies:
+      '@k8ordo/i18n': ^4.0.0
+      '@types/react': '>=19.3.0'
+      '@types/react-dom': '>=19.3.0'
+      react: '>=19.3.0'
+      react-dom: '>=19.3.0'
+      shiki: '>=4.6.0'
+      streamdown: '>=2.5.0'
+      typescript: '>=7.0.0'
+      zod: ^4.6.6
+    peerDependenciesMeta:
+      '@types/react':
+        optional: true
+      '@types/react-dom':
+        optional: true
+      shiki:
+        optional: true
+      streamdown:
+        optional: true
+      typescript:
+        optional: true
+      zod:
+        optional: true
 
   '@napi-rs/wasm-runtime@1.2.7':
     resolution: {integrity: sha512-zJccwplOAbgfZju95IUHazLnx9RAPtPN2YGJXI6UbrgeaR9QfPjGrQL6ERkSAtnVCA4Q+83ApGyaX5zdpCaKkQ==}
@@ -1757,6 +1797,10 @@ packages:
     resolution: {integrity: sha512-PAJdDJusoxnwm1VwW07VWwUN1sl7smmC3OKggvndJFadxxDRyFJBX/ggnu/KE4kQAB7a3Dp8f/YXC1FlUprWmA==}
     engines: {node: '>= 16'}
 
+  clsx@2.1.1:
+    resolution: {integrity: sha512-eYm0QWBtUrBWZWG0d386OGAw16Z995PiOVo2B7bjWSbHedGl5e0ZWaq65kOGgUSNesEIDkB9ISbTg/JK9dhCZA==}
+    engines: {node: '>=6'}
+
   convert-source-map@2.0.0:
     resolution: {integrity: sha512-Kvp459HrV2FEJ1CAsi1Ku+MY3kasH19TFykTz2xWmMeq6bk2NU3XXvfJ+Q61m0xktWwt+1HSYf3JZsTms3aRJg==}
 
@@ -2186,6 +2230,9 @@ packages:
     resolution: {integrity: sha512-9lpSSU4Mly3mrtruwLs1eLK6+gzbzqeBFwRNjIjE+9LuDpWdYctrQlQ3ej1Ilgi7gknpsTRnPoLP8DpCHqHIJw==}
     engines: {node: '>=10'}
     hasBin: true
+
+  server-only@0.0.1:
+    resolution: {integrity: sha512-qepMx2JxAa5jjfzxG79yPPq+8BuFToHd1hm7kI+Z4zAq1ftQiP7HcxMhDDItrbtwVeLg/cY2JnKnrcFkmiswNA==}
 
   sirv@3.0.2:
     resolution: {integrity: sha512-2wcC/oGxHis/BoHkkPwldgiPSYcpZK3JU28WoMVv55yHJgcZ8rlXvuG9iZggz+sU1d4bRgIGASwyWqjxu3FM0g==}
@@ -2638,6 +2685,22 @@ snapshots:
     dependencies:
       '@jridgewell/resolve-uri': 3.1.3
       '@jridgewell/sourcemap-codec': 1.6.0
+
+  '@k8ordo/i18n@4.0.0(typescript@7.0.2)':
+    optionalDependencies:
+      typescript: 7.0.2
+
+  '@k8ordo/ui@4.0.0(@k8ordo/i18n@4.0.0(typescript@7.0.2))(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.0.2)':
+    dependencies:
+      '@k8ordo/i18n': 4.0.0(typescript@7.0.2)
+      clsx: 2.1.1
+      react: 19.3.1
+      react-dom: 19.3.1(react@19.3.1)
+      server-only: 0.0.1
+    optionalDependencies:
+      '@types/react': 19.3.0
+      '@types/react-dom': 19.3.0(@types/react@19.3.0)
+      typescript: 7.0.2
 
   '@napi-rs/wasm-runtime@1.2.7(@emnapi/core@1.11.0)(@emnapi/runtime@1.11.0)':
     dependencies:
@@ -3392,6 +3455,8 @@ snapshots:
 
   check-error@2.1.3: {}
 
+  clsx@2.1.1: {}
+
   convert-source-map@2.0.0: {}
 
   css.escape@1.5.1: {}
@@ -3804,6 +3869,8 @@ snapshots:
   semver@6.3.2: {}
 
   semver@7.8.6: {}
+
+  server-only@0.0.1: {}
 
   sirv@3.0.2:
     dependencies:
