@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import type { Plugin, UserConfig } from 'vite';
 import { resolveVrtConfig } from '../node/config';
 import type { VrtOptions, VrtRuntimeOptions } from '../types';
+import { createStoreCommands } from './store-commands';
 import { viewportCommands } from './viewport-commands';
 
 function toPosix(p: string): string {
@@ -88,7 +89,7 @@ export function vrt(options: VrtOptions = {}): Plugin {
             __VRT_OPTIONS__: JSON.stringify(runtime),
           },
           browser: {
-            commands: viewportCommands,
+            commands: { ...viewportCommands, ...createStoreCommands(resolved) },
           },
         },
       } as UserConfig;

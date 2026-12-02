@@ -1,10 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { VrtRuntimeOptions } from '../types';
+import { MARK_UNCAPTURED_COMMAND, SAVE_SCREENSHOT_COMMAND } from '../store';
 import { FIT_VIEWPORT_COMMAND, RESTORE_VIEWPORT_COMMAND } from '../viewport';
 
 const browser = vi.hoisted(() => ({
   screenshot: vi.fn<(options: { save: boolean }) => Promise<string>>(),
-  writeFile: vi.fn<(path: string, content: string, encoding?: string) => Promise<void>>(),
+  saveScreenshot: vi.fn<(key: string, base64: string) => Promise<void>>(),
+  markUncaptured: vi.fn<(key: string, reason: string) => Promise<void>>(),
   fitViewport: vi.fn<(selector: string) => Promise<{ width: number; height: number } | null>>(),
   restoreViewport: vi.fn<(size: { width: number; height: number }) => Promise<void>>(),
 }));
@@ -14,7 +16,8 @@ vi.mock('vitest/browser', () => ({
   server: {
     browser: 'chromium',
     commands: {
-      writeFile: browser.writeFile,
+      [SAVE_SCREENSHOT_COMMAND]: browser.saveScreenshot,
+      [MARK_UNCAPTURED_COMMAND]: browser.markUncaptured,
       [FIT_VIEWPORT_COMMAND]: browser.fitViewport,
       [RESTORE_VIEWPORT_COMMAND]: browser.restoreViewport,
     },
@@ -64,7 +67,8 @@ describe('captureStory', () => {
   beforeEach(() => {
     vi.stubGlobal('document', { fonts: { ready: Promise.resolve() } });
     browser.screenshot.mockResolvedValue('same-shot');
-    browser.writeFile.mockResolvedValue(undefined);
+    browser.saveScreenshot.mockResolvedValue(undefined);
+    browser.markUncaptured.mockResolvedValue(undefined);
     browser.restoreViewport.mockResolvedValue(undefined);
   });
 
@@ -100,7 +104,7 @@ describe('captureStory', () => {
     await capture();
 
     expect(browser.restoreViewport).not.toHaveBeenCalled();
-    expect(browser.writeFile).toHaveBeenCalledOnce();
+    expect(browser.saveScreenshot).toHaveBeenCalledOnce();
   });
 
   it('captures the retry that passes after a failed attempt, which Vitest leaves in errors', async () => {
@@ -111,12 +115,11 @@ describe('captureStory', () => {
     await capture({ result: { state: 'fail', errors: [errorOfFailedAttempt] } }, testIdByKey);
     await capture({ result: { state: 'pass', errors: [errorOfFailedAttempt] } }, testIdByKey);
 
-    expect(browser.writeFile.mock.calls).toEqual([
-      [
-        '/project/.vrt/uncaptured/src/tall.stories.tsx/Default.png.json',
-        '{"reason":"test-failed"}',
-      ],
-      ['/project/.vrt/actual/src/tall.stories.tsx/Default.png', 'same-shot', 'base64'],
+    expect(browser.markUncaptured.mock.calls).toEqual([
+      ['src/tall.stories.tsx/Default.png', 'test-failed'],
+    ]);
+    expect(browser.saveScreenshot.mock.calls).toEqual([
+      ['src/tall.stories.tsx/Default.png', 'same-shot'],
     ]);
   });
 
