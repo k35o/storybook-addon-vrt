@@ -1,6 +1,8 @@
 import { copyFile, mkdir, rm } from 'node:fs/promises';
 import path from 'node:path';
 import { scanPngs, scanUncaptured } from './compare/scan';
+import { VrtConfigError } from './node/config';
+import { readRunInfo } from './node/run';
 import type { ResolvedVrtConfig } from './types';
 
 export type ApproveOptions = {
@@ -33,6 +35,16 @@ export async function approve(
   config: ResolvedVrtConfig,
   options: ApproveOptions = {},
 ): Promise<ApproveResult> {
+  if (options.prune) {
+    const { mode } = readRunInfo(config.baseDir);
+    if (mode !== 'full') {
+      throw new VrtConfigError(
+        `--prune needs a full run, but the last run was ${mode}: the baselines it did not ` +
+          'capture may belong to stories it left out. Run "svrt run" without filters first, ' +
+          'or approve without --prune.',
+      );
+    }
+  }
   const [expected, actual, uncaptured] = await Promise.all([
     scanPngs(config.expectedDir),
     scanPngs(config.actualDir),

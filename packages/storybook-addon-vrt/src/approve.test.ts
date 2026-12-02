@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { approve } from './approve';
-import type { ResolvedVrtConfig } from './types';
+import type { ResolvedVrtConfig, VrtRunMode } from './types';
 
 const tmpDirs: string[] = [];
 
@@ -16,6 +16,7 @@ async function makeFixture(files: {
   expected?: Record<string, string>;
   actual?: Record<string, string>;
   uncaptured?: Record<string, string>;
+  runMode?: VrtRunMode;
 }): Promise<ResolvedVrtConfig> {
   const root = await mkdtemp(path.join(tmpdir(), 'vrt-approve-'));
   tmpDirs.push(root);
@@ -51,6 +52,10 @@ async function makeFixture(files: {
     const filePath = path.join(config.uncapturedDir, ...`${key}.json`.split('/'));
     await mkdir(path.dirname(filePath), { recursive: true });
     await writeFile(filePath, JSON.stringify({ reason }));
+  }
+  if (files.runMode !== undefined) {
+    await mkdir(baseDir, { recursive: true });
+    await writeFile(path.join(baseDir, 'run.json'), JSON.stringify({ mode: files.runMode }));
   }
   return config;
 }
@@ -88,6 +93,34 @@ describe('approve', () => {
       orphans: [],
     });
     expect(existsSync(path.join(config.expectedDir, 'a/gone.png'))).toBe(false);
+  });
+
+  it.each(['partial', 'changed'] as const)(
+    'refuses to prune after a %s run and leaves every file as it was',
+    async (runMode) => {
+      const config = await makeFixture({
+        expected: { 'a/changed.png': 'old', 'a/gone.png': 'orphan' },
+        actual: { 'a/changed.png': 'new' },
+        runMode,
+      });
+
+      await expect(approve(config, { prune: true })).rejects.toThrow(
+        `--prune needs a full run, but the last run was ${runMode}`,
+      );
+      expect(await readFile(path.join(config.expectedDir, 'a/changed.png'), 'utf8')).toBe('old');
+      expect(existsSync(path.join(config.expectedDir, 'a/gone.png'))).toBe(true);
+    },
+  );
+
+  it('prunes after a full run', async () => {
+    const config = await makeFixture({
+      expected: { 'a/gone.png': 'orphan' },
+      runMode: 'full',
+    });
+
+    const result = await approve(config, { prune: true });
+
+    expect(result).toEqual({ copied: [], deleted: ['a/gone.png'], orphans: [] });
   });
 
   it('restricts both copies and pruning to keys matching the filter', async () => {

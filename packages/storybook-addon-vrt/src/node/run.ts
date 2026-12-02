@@ -2,7 +2,8 @@ import { spawnSync } from 'node:child_process';
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
-import type { ResolvedVrtConfig } from '../types';
+import type { RunCompareOptions } from '../compare/engine';
+import type { ResolvedVrtConfig, VrtRunMode } from '../types';
 import { VrtConfigError } from './config';
 import type { VrtPlan } from './plan';
 
@@ -31,6 +32,31 @@ export function prepareRun(config: ResolvedVrtConfig, plan: VrtPlan): void {
       2,
     )}\n`,
   );
+}
+
+/**
+ * Reads the run manifest a capture leaves at `<baseDir>/run.json`. It carries
+ * the run mode so compare can classify unexecuted baselines as `carried`
+ * (a partial run) rather than a failing `removed`. Missing/unreadable → full.
+ */
+export function readRunInfo(
+  baseDir: string,
+): Pick<RunCompareOptions, 'mode' | 'ref' | 'escalation'> {
+  try {
+    const raw = readFileSync(path.join(baseDir, 'run.json'), 'utf8');
+    const parsed = JSON.parse(raw) as {
+      mode?: VrtRunMode;
+      ref?: string | null;
+      escalation?: { file: string; trigger: string } | null;
+    };
+    return {
+      mode: parsed.mode === 'changed' || parsed.mode === 'partial' ? parsed.mode : 'full',
+      ref: parsed.ref ?? null,
+      escalation: parsed.escalation ?? null,
+    };
+  } catch {
+    return { mode: 'full', ref: null, escalation: null };
+  }
 }
 
 function resolveVitestBin(root: string): string {

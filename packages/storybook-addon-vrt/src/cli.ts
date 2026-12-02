@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { styleText } from 'node:util';
@@ -18,11 +18,11 @@ import { repoRoot } from './node/git';
 import { isGithubActions, writeGithubAnnotations, writeGithubStepSummary } from './node/github';
 import { openInBrowser } from './node/open';
 import { computePlan, type VrtPlan } from './node/plan';
-import { prepareRun, spawnVitest } from './node/run';
+import { prepareRun, readRunInfo, spawnVitest } from './node/run';
 import { printReportSummary } from './report/console';
 import { writeReportHtml } from './report/html';
 import { writeReportJson } from './report/json';
-import type { ResolvedVrtConfig, VrtFailOn, VrtOptions, VrtReport, VrtRunMode } from './types';
+import type { ResolvedVrtConfig, VrtFailOn, VrtOptions, VrtReport } from './types';
 
 const require = createRequire(import.meta.url);
 const { version } = require('../package.json') as { version: string };
@@ -48,29 +48,6 @@ type RunFlags = SharedFlags &
   CompareTuningFlags & { changed?: string | boolean; strict?: boolean; open?: boolean } & {
     '--'?: string[];
   };
-
-/**
- * Reads the run manifest a capture leaves at `<baseDir>/run.json`. It carries
- * the run mode so compare can classify unexecuted baselines as `carried`
- * (a partial run) rather than a failing `removed`. Missing/unreadable → full.
- */
-function readRunInfo(baseDir: string): Pick<RunCompareOptions, 'mode' | 'ref' | 'escalation'> {
-  try {
-    const raw = readFileSync(path.join(baseDir, 'run.json'), 'utf8');
-    const parsed = JSON.parse(raw) as {
-      mode?: VrtRunMode;
-      ref?: string | null;
-      escalation?: { file: string; trigger: string } | null;
-    };
-    return {
-      mode: parsed.mode === 'changed' || parsed.mode === 'partial' ? parsed.mode : 'full',
-      ref: parsed.ref ?? null,
-      escalation: parsed.escalation ?? null,
-    };
-  } catch {
-    return { mode: 'full', ref: null, escalation: null };
-  }
-}
 
 function toNumber(value: number | string | undefined): number | undefined {
   if (value === undefined) return undefined;
@@ -289,7 +266,7 @@ cli
 cli
   .command('approve', 'Promote actual screenshots to expected baselines')
   .option('--filter <glob>', 'Only act on screenshot keys matching this glob')
-  .option('--prune', 'Also delete baselines whose story produced no screenshot')
+  .option('--prune', 'Also delete baselines whose story produced no screenshot (full runs only)')
   .option('--dry-run', 'Print operations without performing them')
   .action(async (flags: SharedFlags & { filter?: string; prune?: boolean; dryRun?: boolean }) => {
     try {
