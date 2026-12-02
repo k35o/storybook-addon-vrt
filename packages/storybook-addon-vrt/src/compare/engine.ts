@@ -30,11 +30,6 @@ async function runPool<T>(tasks: Array<() => Promise<T>>, concurrency: number): 
 }
 
 export type RunCompareOptions = {
-  /**
-   * How much of the suite this run covered. In `changed` mode a baseline
-   * without a screenshot is `carried` (not selected), never a failing
-   * `removed`. Defaults to `full`.
-   */
   mode?: VrtRunMode;
   /** `--changed` base ref, recorded in the report for provenance. */
   ref?: string | null;
@@ -112,8 +107,7 @@ export async function runCompare(
 
     // No screenshot for this key. A marker means the story ran but was
     // intentionally not captured (fixes the vrt.skip-as-deleted bug); the
-    // baseline is kept, never a failure. Otherwise a missing capture is a
-    // real deletion in a full run, but only "not selected" under --changed.
+    // baseline is kept, never a failure.
     if (marker !== undefined) {
       return {
         key,
@@ -124,8 +118,8 @@ export async function runCompare(
     }
     return {
       key,
-      status: mode === 'changed' ? 'carried' : 'removed',
-      reason: mode === 'changed' ? 'not-selected' : 'no-capture',
+      status: mode === 'full' ? 'removed' : 'carried',
+      reason: mode === 'full' ? 'no-capture' : 'not-selected',
       paths: { expected: expectedRel, actual: null, diff: null },
     };
   });

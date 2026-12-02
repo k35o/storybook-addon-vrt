@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import type { VrtReport, VrtReportItem } from '../types';
 import { VrtConfigError } from './config';
-import { detailOf, FAILING_STATUSES, storyOf } from './github';
+import { describeRun, detailOf, FAILING_STATUSES, storyOf } from './github';
 
 /**
  * Hidden marker that lets `svrt comment` find and update its own comment.
@@ -66,19 +66,11 @@ export function buildCommentMarkdown(report: VrtReport, options: BuildCommentOpt
           .filter((part) => part !== null)
           .join(' · ')}`;
 
-  const mode =
-    report.run.mode === 'changed'
-      ? `incremental${report.run.ref ? ` vs \`${report.run.ref}\`` : ''}`
-      : 'full run';
-  const escalated = report.run.escalation
-    ? ` — escalated to full by \`${report.run.escalation.file}\``
-    : '';
-
   const lines = [
     commentMarker(options.id),
     heading,
     '',
-    `Mode: ${mode}${escalated}`,
+    `Mode: ${describeRun(report.run)}`,
     '',
     '| passed | changed | added | removed | skipped | carried |',
     '| --: | --: | --: | --: | --: | --: |',

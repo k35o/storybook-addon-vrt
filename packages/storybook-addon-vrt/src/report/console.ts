@@ -49,7 +49,7 @@ export function formatReportSummary(report: VrtReport): string {
     lines.push(
       styleText(
         'dim',
-        `${summary.carried} baseline(s) not selected by --changed — not verified this run; a full run is the backstop.`,
+        `${summary.carried} baseline(s) not selected by this run — not verified this run; a full run is the backstop.`,
       ),
     );
   }

@@ -63,7 +63,7 @@ function readRunInfo(baseDir: string): Pick<RunCompareOptions, 'mode' | 'ref' | 
       escalation?: { file: string; trigger: string } | null;
     };
     return {
-      mode: parsed.mode === 'changed' ? 'changed' : 'full',
+      mode: parsed.mode === 'changed' || parsed.mode === 'partial' ? parsed.mode : 'full',
       ref: parsed.ref ?? null,
       escalation: parsed.escalation ?? null,
     };
@@ -198,7 +198,7 @@ cli
   )
   .option(
     '--partial',
-    'Treat this as a --changed run: baselines with no capture are carried, not removed',
+    'Treat this as a partial run: baselines with no capture are carried, not removed',
   )
   .option('--open', 'Open the HTML report after comparing')
   .action(async (flags: CompareFlags) => {
@@ -206,9 +206,8 @@ cli
       const config = resolveWithTuning(flags);
       // Explicit --partial wins; otherwise trust the capture's run.json.
       const runInfo = readRunInfo(config.baseDir);
-      const compareOptions: RunCompareOptions = flags.partial
-        ? { ...runInfo, mode: 'changed' }
-        : runInfo;
+      const compareOptions: RunCompareOptions =
+        flags.partial && runInfo.mode === 'full' ? { ...runInfo, mode: 'partial' } : runInfo;
       const report = await compareAndReport(config, compareOptions, flags.open ?? false);
       process.exit(report.summary.failed ? 1 : 0);
     } catch (error) {
@@ -247,11 +246,13 @@ cli
       }
       prepareRun(config, plan);
       const vitestExit = spawnVitest(config, { plan, passthrough: flags['--'] ?? [] });
-      const report = await compareAndReport(
-        config,
-        { mode: plan.mode, ref: plan.ref, escalation: plan.escalation },
-        flags.open ?? false,
-      );
+      const runInfo = readRunInfo(config.baseDir);
+      if (plan.mode === 'full' && runInfo.mode === 'partial') {
+        console.info(
+          styleText('yellow', 'svrt · Vitest ran only some of the stories → partial run'),
+        );
+      }
+      const report = await compareAndReport(config, runInfo, flags.open ?? false);
       if (vitestExit !== 0) {
         console.error(
           styleText(
@@ -314,7 +315,7 @@ cli
         console.warn(
           styleText(
             'yellow',
-            `${result.orphans.length} baseline(s) kept — not captured this run (expected after --changed):`,
+            `${result.orphans.length} baseline(s) kept — not captured this run (expected after a partial or --changed run):`,
           ),
         );
         for (const key of result.orphans.slice(0, 10)) {

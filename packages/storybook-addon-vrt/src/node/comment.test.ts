@@ -60,6 +60,14 @@ function makeReport(overrides: Partial<VrtReport> = {}): VrtReport {
 }
 
 describe('buildCommentMarkdown', () => {
+  it('names a run in which Vitest left stories out a partial run', () => {
+    const md = buildCommentMarkdown(
+      makeReport({ run: { mode: 'partial', ref: null, escalation: null } }),
+    );
+
+    expect(md).toContain('Mode: partial run');
+  });
+
   it('embeds encoded image URLs and a report link when reportUrl is set', () => {
     const md = buildCommentMarkdown(makeReport(), { reportUrl: 'https://vrt.example.com/pr-12/' });
 
