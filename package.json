@@ -8,6 +8,7 @@
     "e2e": "pnpm build && pnpm --filter example-basic e2e",
     "typecheck": "pnpm -r typecheck",
     "check": "pnpm -r check",
+    "check:fast": "pnpm check && pnpm build && pnpm typecheck && pnpm test",
     "storybook": "pnpm build && pnpm --filter example-basic storybook"
   },
   "devDependencies": {
