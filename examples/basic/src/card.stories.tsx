@@ -19,7 +19,12 @@ export const MaskedTimestamp: Story = {
   args: { title: 'Report', children: null },
   render: (args) => (
     <Card title={args.title}>
-      Generated at <span data-vrt-dynamic>{new Date().toISOString()}</span>
+      Generated at
+      {/* The mask takes the size of the element, and an inline element would take the width of
+          the text, which changes with the time ("11" is kerned). */}
+      <time data-vrt-dynamic style={{ display: 'block' }}>
+        {new Date().toISOString()}
+      </time>
     </Card>
   ),
   parameters: { vrt: { mask: '[data-vrt-dynamic]' } },
