@@ -184,8 +184,8 @@ settings:
 catalogs:
   default:
     '@k8ordo/ui':
-      specifier: 4.0.0
-      version: 4.0.0
+      specifier: 6.0.0
+      version: 6.0.0
     '@storybook/addon-vitest':
       specifier: 11.1.0
       version: 11.1.0
@@ -321,7 +321,7 @@ importers:
     devDependencies:
       '@k8ordo/ui':
         specifier: 'catalog:'
-        version: 4.0.0(@k8ordo/i18n@4.0.0(typescript@7.1.2))(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.1.2)
+        version: 6.0.0(@k8ordo/field@6.2.2(typescript@7.1.2))(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.1.2)
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
@@ -533,18 +533,19 @@ packages:
   '@jridgewell/trace-mapping@0.3.31':
     resolution: {integrity: sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw==}
 
-  '@k8ordo/i18n@4.0.0':
-    resolution: {integrity: sha512-rBNy4Skx+8o9K8wbAmI4ytf1sEfamGbKRMXplf0OFcXcTO2SSXfMaXdHRpPgfo+eq2f1KeSZUUTeukUBwAERqg==}
+  '@k8ordo/field@6.2.2':
+    resolution: {integrity: sha512-iUod9TYvJapl8P1pbMfrrMkkC8y8WkF7NwOwvjaM2zSxgjiC0RBJT6t+jz3hKmrkS0WgVFgfWlFiWGmqWlaozg==}
     peerDependencies:
       typescript: '>=7.0.0'
     peerDependenciesMeta:
       typescript:
         optional: true
 
-  '@k8ordo/ui@4.0.0':
-    resolution: {integrity: sha512-InMyeIYiy3pu2fKNi17jjXlEyNyDuRv5UOjpdIYIVLy0Dw24Ab4kr1op8HhEZbbnhBctpWPj7WaFrN7PaiAKyA==}
+  '@k8ordo/ui@6.0.0':
+    resolution: {integrity: sha512-BvFIo/1ONVYhx21jM3hKJKCIP8wI+W/OuJmRhGGyZc1kt59ddRfdbCvRi6kgE33KSDRErHuvwz7xIA3Va0VTfg==}
     peerDependencies:
-      '@k8ordo/i18n': ^4.0.0
+      '@k8ordo/field': ^6.0.0
+      '@k8ordo/i18n': ^6.0.0
       '@types/react': '>=19.3.0'
       '@types/react-dom': '>=19.3.0'
       react: '>=19.3.0'
@@ -552,8 +553,9 @@ packages:
       shiki: '>=4.6.0'
       streamdown: '>=2.5.0'
       typescript: '>=7.0.0'
-      zod: ^4.6.6
     peerDependenciesMeta:
+      '@k8ordo/i18n':
+        optional: true
       '@types/react':
         optional: true
       '@types/react-dom':
@@ -563,8 +565,6 @@ packages:
       streamdown:
         optional: true
       typescript:
-        optional: true
-      zod:
         optional: true
 
   '@napi-rs/wasm-runtime@1.2.7':
@@ -1572,6 +1572,11 @@ packages:
     resolution: {integrity: sha512-Izi8RQcffqCeNVgFigKli1ssklIbpHnCYc6AknXGYoB6grJqyeby7jv12JUQgmTAnIDnbck1uxksT4dzN3PWBA==}
     engines: {node: '>=12'}
 
+  baseline-browser-mapping@2.11.41:
+    resolution: {integrity: sha512-yjL/sZCpbpL0ocwmrUe1YFUelyMcifcByF4UYCBDyubFXQRs3lUjo9VoPKdjoFFhmzLAAGNJb1GBBCQJ6B4eyg==}
+    engines: {node: '>=6.0.0'}
+    hasBin: true
+
   cac@7.1.1:
     resolution: {integrity: sha512-8zc+h51HxpodKsA7L4PpBNd+9qlrfuUcyUDE5a793BJfN4NZgwk7v9NmrY3ptZ+Sk0+ToigxSzkb47AsEgyizw==}
     engines: {node: '>=20.19.0'}
@@ -2092,13 +2097,14 @@ snapshots:
       '@jridgewell/resolve-uri': 3.1.3
       '@jridgewell/sourcemap-codec': 1.6.0
 
-  '@k8ordo/i18n@4.0.0(typescript@7.1.2)':
+  '@k8ordo/field@6.2.2(typescript@7.1.2)':
     optionalDependencies:
       typescript: 7.1.2
 
-  '@k8ordo/ui@4.0.0(@k8ordo/i18n@4.0.0(typescript@7.1.2))(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.1.2)':
+  '@k8ordo/ui@6.0.0(@k8ordo/field@6.2.2(typescript@7.1.2))(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.1.2)':
     dependencies:
-      '@k8ordo/i18n': 4.0.0(typescript@7.1.2)
+      '@k8ordo/field': 6.2.2(typescript@7.1.2)
+      baseline-browser-mapping: 2.11.41
       clsx: 2.1.1
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
@@ -2699,6 +2705,8 @@ snapshots:
       dequal: 2.0.3
 
   assertion-error@2.0.1: {}
+
+  baseline-browser-mapping@2.11.41: {}
 
   cac@7.1.1: {}
 
